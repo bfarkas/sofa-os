@@ -67,7 +67,7 @@ export function createImmich(cfg: ImmichConfig, fetchFn: typeof fetch = fetch): 
       return { name: info.albumName, assetIds: items.flatMap((a) => (typeof a.id === 'string' && UUID.test(a.id) ? [a.id] : [])) };
     },
     async stream(signal) {
-      const found = (await (await call('/search/metadata', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'IMAGE', order: 'desc', size: STREAM_NEWEST }) }, signal)).json()) as { assets?: { items?: Json[] } };
+      const found = (await (await call('/search/metadata', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'IMAGE', visibility: 'timeline', order: 'desc', size: STREAM_NEWEST }) }, signal)).json()) as { assets?: { items?: Json[] } };
       const items = found.assets?.items;
       if (!Array.isArray(items)) throw new Error('Immich: unexpected photo list');
       return items.flatMap((a) => (typeof a.id === 'string' && UUID.test(a.id) ? [a.id] : []));

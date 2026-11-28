@@ -1,7 +1,7 @@
 // Companion's Layout tab (/edit, Session 47): Dashboard, Apps, Widgets and Look over one working copy of the layout, with a
 // 16:9 preview (side by side on a wide screen, full screen behind the Preview button on a phone) made by Sofa Home's own drawing code (preview.ts). The working copy is saved to a Server draft as you go and
 // published through the Session 05 API. Every change goes through edit.ts; this file is forms and plumbing.
-import { checkWidgets, DEFAULT_SCREENSAVER_MINUTES, SCREENSAVER_MINUTES, fieldApplies, FRESHNESS, ROW_UNITS, SCHEME_IDS, SCHEMES, STREAM, validateLayout, widgetProblems, type ConfigField, type Draft, type InstalledApp, type KidsStatus, type Layout, type Snapshot, type TvAppsReport, type WidgetInstance, type WidgetType, type WidgetsResponse } from '@sofa/shared';
+import { checkWidgets, DEFAULT_SCREENSAVER_MINUTES, SCREENSAVER_MINUTES, fieldApplies, FRESHNESS, ROW_UNITS, SCHEME_IDS, SCHEMES, STREAM, validateLayout, widgetProblems, type ConfigField, type Draft, type InstalledApp, type KidsStatus, type Layout, type PhotoAlbumsResponse, type Snapshot, type TvAppsReport, type WidgetInstance, type WidgetType, type WidgetsResponse } from '@sofa/shared';
 import * as E from './edit.ts';
 import type { PreviewApi } from './preview.ts';
 
@@ -41,6 +41,7 @@ export function startEditor(call: Call): void {
 
   let layout: Layout, published: Layout; // the working copy, and the revision it started from
   let base = 0, publishedAt = '';
+  let albums: { id: string; name: string }[] = []; // Immich albums for the screensaver picker; empty while Immich is off
   let reported: InstalledApp[] = [], types: WidgetType[] = [], live: WidgetsResponse | null = null, tv: KidsStatus | null = null;
   let draftId: number | null = null;
   let tab: Tab = 'dashboard', kids = false, selected: string | null = null, open: string | null = null; // open: the app or widget whose details show
@@ -71,6 +72,7 @@ export function startEditor(call: Call): void {
         call<KidsStatus>('GET', '/api/kids').catch(() => null),
         call<TvAppsReport>('GET', '/api/tv/apps').catch(() => null),
       ]);
+      call<PhotoAlbumsResponse>('GET', '/api/photos/albums').then((r) => { albums = r.albums; paintAll(); }, () => {}); // Immich may be slow or off: the picker fills in later
       reported = installed ? installed.apps : [];
       published = snap.layout;
       base = snap.revision;
@@ -536,8 +538,11 @@ export function startEditor(call: Call): void {
       ),
       grp('Photo screensaver',
         list(h('label', { class: 'row' }, h('span', { class: 'rt' }, 'Start after'),
-          select(SCREENSAVER_MINUTES.map((m): [string, string] => [String(m), m ? m + ' min' : 'Off']), String(layout.screensaverMinutes ?? DEFAULT_SCREENSAVER_MINUTES), (v) => edit(E.setScreensaver(layout, Number(v))), { 'aria-label': 'Start the screensaver after' }))),
-        foot('After this long without a key the TV shows the photo widget’s album full screen with the clock. The first key press only wakes it. Not in Kids Mode.'),
+          select(SCREENSAVER_MINUTES.map((m): [string, string] => [String(m), m ? m + ' min' : 'Off']), String(layout.screensaverMinutes ?? DEFAULT_SCREENSAVER_MINUTES), (v) => edit(E.setScreensaver(layout, Number(v))), { 'aria-label': 'Start the screensaver after' })),
+          h('label', { class: 'row' }, h('span', { class: 'rt' }, 'Shows'),
+            select([[STREAM, 'Newest photos'] as [string, string]].concat(albums.map((a): [string, string] => [a.id, a.name]), layout.screensaverAlbum && !albums.some((a) => a.id === layout.screensaverAlbum) ? [[layout.screensaverAlbum, 'Album ' + layout.screensaverAlbum.slice(0, 8)]] : []),
+              layout.screensaverAlbum ?? STREAM, (v) => edit(E.setScreensaverAlbum(layout, v)), { 'aria-label': 'The screensaver shows' }))),
+        foot('After this long without a key the TV shows these pictures full screen with the clock. The first key press only wakes it. Not in Kids Mode.'),
       ),
     ];
   }

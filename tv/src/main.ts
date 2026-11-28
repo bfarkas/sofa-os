@@ -274,6 +274,7 @@ liveVideo.addEventListener('playing', () => { if (live.isOpen()) liveMsg(''); })
 // whatever is showing; the first key closes it and is not acted on, so Sofa Home is back where it was.
 const idle = createIdle();
 idle.setKids(screen !== 'household');
+let saverAlbum = STREAM; // the layout's screensaverAlbum
 let saverFrom: 'settings' | 'pin' | 'full' | 'photos' | 'menu' | 'live' | null = null; // the overlay the screensaver covered
 function wakeScreensaver(): void {
   overlay = saverFrom;
@@ -285,7 +286,7 @@ function screensaverTick(): void {
   if (!token || screen !== 'household' || overlay === 'photos' || overlay === 'live' || overlay === 'pin') return void idle.key(); // nothing to show, or a slideshow is already open: count again
   add('screensaver start');
   saverFrom = overlay;
-  openPhotos(STREAM, 'household', 'ambient', 'Photostream'); // the photostream, not a widget's album: the user's call until Immich is set up properly
+  openPhotos(saverAlbum, 'household', 'ambient'); // the album Companion chose, else the photostream; the name comes with the pictures
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -323,6 +324,7 @@ function renderHome(s: SyncState): void {
     bgPhoto = path ? { path } : bg.kind === 'slideshow' && isSource(bg.album) ? { album: bg.album } : null;
     bgDay = bg.kind === 'daycycle';
     idle.setMinutes(l.screensaverMinutes !== undefined ? l.screensaverMinutes : DEFAULT_SCREENSAVER_MINUTES);
+    saverAlbum = l.screensaverAlbum && isSource(l.screensaverAlbum) ? l.screensaverAlbum : STREAM;
     paintBackground();
     shell.setLayout(l);
     if (widgetsSync) widgetsSync.refresh(); // new or changed widgets

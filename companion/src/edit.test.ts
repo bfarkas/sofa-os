@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkWidgets, validateLayout, type Layout, type WidgetType, type WidgetsResponse } from '@sofa/shared';
-import { addApp, addInput, addRow, addWidget, moveApp, moveAppTo, moveItem, moveRow, moveWidget, moveWidgetTo, newId, pickableApps, placeAt, placeInRow, previewWidgets, removeApp, removeFromRows, removeRow, removeWidget, renameRow, rowOf, rowTooWide, setBackgroundColor, setBackgroundDayCycle, setBackgroundStream, setConfig, setScheme, setScreensaver, showOnDashboard, updateWidget } from './edit.ts';
+import { checkWidgets, STREAM, validateLayout, type Layout, type WidgetType, type WidgetsResponse } from '@sofa/shared';
+import { addApp, addInput, addRow, addWidget, moveApp, moveAppTo, moveItem, moveRow, moveWidget, moveWidgetTo, newId, pickableApps, placeAt, placeInRow, previewWidgets, removeApp, removeFromRows, removeRow, removeWidget, renameRow, rowOf, rowTooWide, setBackgroundColor, setBackgroundDayCycle, setBackgroundStream, setConfig, setScheme, setScreensaver, setScreensaverAlbum, showOnDashboard, updateWidget } from './edit.ts';
 
 const type: WidgetType = {
   type: 'home', title: 'Home', description: '', templates: ['list'], sizes: ['small', 'medium'], defaultSize: 'medium', defaultFreshness: 'live',
@@ -153,6 +153,14 @@ test('the app picker offers the TV\'s reported apps A to Z, or KNOWN_APPS before
 test('the app picker leaves out an app the layout already has under another id with the same name', () => {
   const l = addApp(base(), { id: 'org.tizen.netflix-app', name: 'Netflix' });
   assert.deepEqual(pickableApps(l, [{ id: 'RN1MCdNq8t.Netflix', name: 'netflix' }, { id: 'MCmYXNxgcu.DisneyPlus', name: 'Disney+' }]).map((a) => a.id), ['MCmYXNxgcu.DisneyPlus']);
+});
+
+test('setScreensaverAlbum stores an album and drops the field for the photostream', () => {
+  const B = '22222222-2222-4222-8222-222222222222';
+  const p = setScreensaverAlbum(base(), B);
+  assert.equal(p.screensaverAlbum, B);
+  assert.deepEqual(validateLayout(p), []);
+  assert.equal('screensaverAlbum' in setScreensaverAlbum(p, STREAM), false);
 });
 
 test('setScreensaver sets only the minutes, and the result validates', () => {

@@ -290,6 +290,11 @@ test('the photostream is the household\'s newest photos, used only where the lay
   assert.equal(photos.allowed('kids', STREAM), false);
   assert.equal(make({}, layoutWith({ screensaverMinutes: 0 })).photos.allowed('household', STREAM), false); // no widget, background or screensaver uses it
   assert.equal(make().photos.allowed('household', STREAM), true); // the screensaver (on by default) shows the photostream
+  const saver = make({}, layoutWith({ screensaverAlbum: C })).photos;
+  assert.equal(saver.allowed('household', C), true); // a chosen screensaver album replaces the photostream
+  assert.equal(saver.allowed('household', STREAM), false);
+  assert.equal(saver.allowed('kids', C), false);
+  assert.equal(make({}, layoutWith({ screensaverMinutes: 0, screensaverAlbum: C })).photos.allowed('household', C), false); // off: nothing to show
   assert.equal(make({}, layoutWith({ background: { kind: 'slideshow', album: STREAM } })).photos.allowed('household', STREAM), true);
   assert.equal(make({}, layoutWith({ background: { kind: 'image', image: STREAM + '/' + asset(10) } })).photos.allowed('household', STREAM), true);
   // A hand-edited layout that lists it for kids is refused at publish, and the check here holds even if it got through.
@@ -323,5 +328,5 @@ test('the Immich client asks for the newest images of the whole library', async 
     return new Response(JSON.stringify({ assets: { items: [{ id: asset(1) }, { id: 'nope' }] } }), { headers: { 'content-type': 'application/json' } });
   }) as typeof fetch);
   assert.deepEqual(await client.stream(), [asset(1)]);
-  assert.deepEqual(JSON.parse(body), { type: 'IMAGE', order: 'desc', size: 300 });
+  assert.deepEqual(JSON.parse(body), { type: 'IMAGE', visibility: 'timeline', order: 'desc', size: 300 });
 });

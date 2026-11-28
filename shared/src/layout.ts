@@ -1,6 +1,6 @@
 // The layout schema: what the Server publishes as numbered revisions and Sofa Home renders.
 // This file also runs on the TV (Chromium 56), so it uses no runtime API newer than ES2017.
-import { STREAM } from './photos.ts';
+import { isSource, STREAM } from './photos.ts';
 import { SCHEME_IDS, type SchemeId } from './tokens.ts';
 
 /** Bump only with a matching Sofa Home release: the TV rejects any other schema and keeps its last snapshot. */
@@ -76,6 +76,7 @@ export interface Layout {
   background: Background;
   scheme?: SchemeId; // the colour scheme of the glass (Session 37); absent means sage, the look before schemes existed
   screensaverMinutes?: number; // one of SCREENSAVER_MINUTES (Session 40); absent means DEFAULT_SCREENSAVER_MINUTES
+  screensaverAlbum?: string; // an Immich album id or "photostream": what the screensaver shows; absent means the photostream
   kidsMode: KidsModeSettings;
 }
 
@@ -174,6 +175,7 @@ export function validateLayout(value: unknown): string[] {
 
   if (value.scheme !== undefined) oneOf(value.scheme, SCHEME_IDS, 'scheme');
   if (value.screensaverMinutes !== undefined && SCREENSAVER_MINUTES.indexOf(value.screensaverMinutes as never) < 0) err('screensaverMinutes', 'must be one of ' + SCREENSAVER_MINUTES.join(', ') + ' (0 is off)');
+  if (value.screensaverAlbum !== undefined && (typeof value.screensaverAlbum !== 'string' || !isSource(value.screensaverAlbum))) err('screensaverAlbum', 'must be an album id or photostream');
   const bg = value.background;
   if (!isObj(bg)) err('background', 'must be an object');
   else if (bg.kind === 'color') {
