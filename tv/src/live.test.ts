@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createLive, isCameraCard, LIVE_MS } from './live.ts';
+import { createLive, isCameraCard, KEEPALIVE_MS } from './live.ts';
 import type { CardView } from './widgets.ts';
 
 function rig(open: () => Promise<string> = async () => 'http://ha/x.m3u8') {
@@ -11,7 +11,6 @@ function rig(open: () => Promise<string> = async () => 'http://ha/x.m3u8') {
     close: () => log.push('close'),
     show: (v) => log.push('show ' + (v.url ? v.url + ' ' : '') + v.message),
     hide: () => log.push('hide'),
-    onClosed: () => log.push('closed'),
     setTimer: (f, ms) => (timer = { f, ms }),
     clearTimer: () => (timer = null),
   });
@@ -29,7 +28,7 @@ test('open shows the view, asks the Server, then plays the URL', async () => {
   assert.equal(r.log.length, 3, 'a second open does nothing');
 });
 
-test('Back closes, tells the Server and stops the timeout; other keys do nothing', async () => {
+test('Back closes, tells the Server and stops the keep-alive; other keys do nothing', async () => {
   const r = rig();
   r.live.open();
   await tick();
@@ -42,14 +41,30 @@ test('Back closes, tells the Server and stops the timeout; other keys do nothing
   assert.equal(r.live.isOpen(), false);
 });
 
-test('it closes itself after 2 minutes and tells the Server', async () => {
+test('it never closes itself: every minute it asks the Server again and stays open', async () => {
   const r = rig();
   r.live.open();
-  assert.equal(r.timer()!.ms, LIVE_MS);
-  assert.equal(LIVE_MS, 120_000);
+  await tick();
+  assert.equal(KEEPALIVE_MS, 60_000);
+  for (let i = 0; i < 5; i++) {
+    assert.equal(r.timer()!.ms, KEEPALIVE_MS);
+    r.timer()!.f();
+    await tick();
+  }
+  assert.equal(r.log.filter((l) => l === 'open').length, 6);
+  assert.ok(!r.log.includes('hide') && !r.log.includes('close'));
+  assert.equal(r.live.isOpen(), true);
+});
+
+test('a failed keep-alive keeps the view open and tries again', async () => {
+  let n = 0;
+  const r = rig(() => (n++ ? Promise.reject(new Error('502')) : Promise.resolve('http://ha/x.m3u8')));
+  r.live.open();
+  await tick();
   r.timer()!.f();
-  assert.deepEqual(r.log.slice(-3), ['hide', 'close', 'closed']);
-  assert.equal(r.live.isOpen(), false);
+  await tick();
+  assert.equal(r.live.isOpen(), true);
+  assert.equal(r.timer()!.ms, KEEPALIVE_MS);
 });
 
 test('a failed open says so, and Back still closes (and tells the Server)', async () => {

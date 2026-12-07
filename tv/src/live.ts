@@ -1,11 +1,12 @@
-// The front door's full-screen live view (Session 42), without the DOM. OK on the camera widget opens it, Back closes it, and it
-// closes itself after LIVE_MS. It tells the Server on open (which switches the stream on and answers with Home Assistant's HLS
+// The front door's full-screen live view (Session 42), without the DOM. OK on the camera widget opens it and only Back (or another
+// app taking the screen) closes it. While open it asks the Server again every KEEPALIVE_MS, which restarts the Server's own 2 minute
+// timeout, so the stream still stops if the TV goes away without saying so. It tells the Server on open (which switches the stream on and answers with Home Assistant's HLS
 // URL) and on close; the Server has its own timeout too. The TV holds no Home Assistant token: the URL carries a short-lived one.
 // To play the stream through the Server instead (if the TV cannot play Home Assistant's HLS itself), change only what `open` returns.
 import type { RemoteEvent } from './keys.ts';
 import type { CardView } from './widgets.ts';
 
-export const LIVE_MS = 2 * 60_000;
+export const KEEPALIVE_MS = 60_000; // well inside the Server's 2 minute timeout (server/src/adapters/camera.ts LIVE_MS)
 export const STARTING = 'Starting the camera…'; // shown with a spinner until the picture plays, which takes a while
 
 /** A camera card: a photo the Server proxies from the front door (server/src/adapters/camera.ts). */
@@ -16,7 +17,6 @@ export interface LiveDeps {
   close(): void; // POST /api/camera/live/close, fire and forget
   show(view: { url: string | null; message: string }): void; // draw the view (message while there is no url)
   hide(): void;
-  onClosed(): void; // the view closed itself (timeout); the caller gives the screen back
   setTimer?: (f: () => void, ms: number) => unknown;
   clearTimer?: (t: unknown) => void;
 }
@@ -43,10 +43,14 @@ export function createLive(d: LiveDeps) {
       active = true;
       const mine = ++ticket;
       d.show({ url: null, message: STARTING });
-      timer = setT(() => {
-        end();
-        d.onClosed();
-      }, LIVE_MS);
+      const keepAlive = () => {
+        timer = setT(() => {
+          if (mine !== ticket) return;
+          d.open().then(() => {}, () => {}); // the answer is the same stream; a failure shows nowhere, the next one tries again
+          keepAlive();
+        }, KEEPALIVE_MS);
+      };
+      keepAlive();
       d.open().then(
         (url) => mine === ticket && d.show({ url, message: STARTING }), // the caller clears it once the video plays
         () => mine === ticket && d.show({ url: null, message: 'The camera is not available right now.' }),

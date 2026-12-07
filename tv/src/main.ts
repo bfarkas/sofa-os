@@ -265,7 +265,6 @@ const live = createLive({
     }
   },
   hide: () => { liveVideo.pause(); liveVideo.removeAttribute('src'); liveVideo.load(); },
-  onClosed: () => { add('live timed out'); overlay = null; syncOverlays(); },
 });
 liveVideo.addEventListener('error', () => { if (live.isOpen()) liveMsg('The picture cannot be played.'); });
 liveVideo.addEventListener('playing', () => { if (live.isOpen()) liveMsg(''); });
