@@ -25,10 +25,10 @@ export class HaHttpError extends Error {
 }
 
 const KEYS: string[] = Object.values(REMOTE_KEYS); // only the Phone Remote's keys, not any KEY_*
-export const FRONTDOOR_SNAPSHOT = 'image.bosch_frontdoor_last_snapshot';
-export const FRONTDOOR_REFRESH = 'button.bosch_frontdoor_refresh_snapshot';
-export const FRONTDOOR_CAMERA = 'camera.bosch_frontdoor';
-export const FRONTDOOR_LIVE = 'switch.bosch_frontdoor_live_stream'; // the Bosch integration opens a stream only while this is on
+export const FRONTDOOR_SNAPSHOT = 'image.outside_bosch_frontdoor_last_snapshot';
+export const FRONTDOOR_REFRESH = 'button.outside_bosch_frontdoor_refresh_snapshot';
+export const FRONTDOOR_CAMERA = 'camera.outside_bosch_frontdoor';
+export const FRONTDOOR_LIVE = 'switch.outside_bosch_frontdoor_live_stream'; // the Bosch integration opens a stream only while this is on
 export const SOFA_HOME_APP_ID = 'sofahome01.SofaHome'; // tv/app/config.xml
 const ENTITY = /^[a-z_]+\.[a-z0-9_]+$/;
 

@@ -7,8 +7,8 @@ import { cameraAdapter, caption, createLiveView, shouldRefresh, type Camera } fr
 
 // The four real entities, recorded 2026-11-15.
 const base: Record<string, { state: string; attributes: Record<string, unknown> }> = JSON.parse(readFileSync(new URL('./fixtures/frontdoor-states.json', import.meta.url), 'utf8'));
-const SNAP = 'image.bosch_frontdoor_last_snapshot';
-const TYPE = 'sensor.bosch_frontdoor_bosch_frontdoor_last_event_type';
+const SNAP = 'image.outside_bosch_frontdoor_last_snapshot';
+const TYPE = 'sensor.outside_bosch_frontdoor_bosch_frontdoor_last_event_type';
 const SNAP_AT = Date.parse('2026-11-14T23:30:31.272Z');
 const EVENT_AT = Date.parse('2026-11-14T19:56:50Z');
 const signal = new AbortController().signal;

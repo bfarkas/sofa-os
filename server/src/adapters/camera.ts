@@ -10,8 +10,8 @@ import { log } from '../log.ts';
 import { Unavailable, type WidgetAdapter } from '../widgets.ts';
 import { load, type HaReader } from './homeassistant.ts';
 
-const EVENT_TYPE = 'sensor.bosch_frontdoor_bosch_frontdoor_last_event_type';
-const EVENT_TIME = 'sensor.bosch_frontdoor_last_event';
+const EVENT_TYPE = 'sensor.outside_bosch_frontdoor_bosch_frontdoor_last_event_type';
+const EVENT_TIME = 'sensor.outside_bosch_frontdoor_last_event';
 export const STALE_MS = 2 * 60_000; // a snapshot older than this is refreshed when the widget is read
 export const PRESS_GAP_MS = 60_000; // never press twice within this, however many reads (or widgets) there are
 
