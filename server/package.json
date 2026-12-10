@@ -2,6 +2,6 @@
   "name": "@sofa/server",
   "private": true,
   "type": "module",
-  "dependencies": { "@sofa/shared": "*", "ws": "^8.22.1" },
+  "dependencies": { "@sofa/shared": "*", "ws": "^8.23.0" },
   "devDependencies": { "@types/ws": "^8.18.1" }
 }
