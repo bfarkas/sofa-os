@@ -171,6 +171,7 @@ async function refreshKids(): Promise<void> {
   $('kids-prog').style.width = (total ? Math.min(100, (100 * s.remainingSeconds) / total) : 0) + '%';
   $('kids-status').textContent = statusText(s);
   $('kids-pin-status').textContent = s.pinSet ? 'Set' : 'Not set';
+  $<HTMLButtonElement>('kids-enter').disabled = s.active;
   $<HTMLButtonElement>('kids-exit').disabled = !s.active;
   $<HTMLButtonElement>('kids-end').disabled = !s.active || s.remainingSeconds <= 0;
 }
@@ -286,6 +287,16 @@ $('kids-end').addEventListener('click', async () => {
   try {
     await call('POST', '/api/kids/end', {});
     $('kids-result').textContent = 'Time is up. The TV is saying goodbye.';
+    await refreshKids();
+  } catch (err) {
+    $('kids-result').textContent = message(err);
+  }
+});
+
+$('kids-enter').addEventListener('click', async () => {
+  try {
+    await call('POST', '/api/kids/enter', {});
+    $('kids-result').textContent = 'Kids Mode is on.';
     await refreshKids();
   } catch (err) {
     $('kids-result').textContent = message(err);
