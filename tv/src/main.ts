@@ -17,6 +17,8 @@ import { cardOptions, drawCard, setWidgetsState, viewFor } from './cards.ts';
 import { albumOfCard, authedGet, backgroundImage, fetchImages, startAlbums } from './photos.ts';
 import { createPhotoView } from './photoview.ts';
 import { createLive, isCameraCard, STARTING } from './live.ts';
+import { cameraImage, createPip } from './pip.ts';
+import { emptyState } from './widgets.ts';
 import { startWidgets, widgetsFetcher } from './widgets.ts';
 
 declare global {
@@ -27,6 +29,7 @@ declare global {
   }
   // Tizen web API, only the parts used here. Absent in a desktop browser.
   const tizen: TizenApplicationApi & TizenAppInfoApi & TizenInstalledApi & TizenSourceApi & {
+    tvwindow: { show(ok: () => void, fail: (e: { message?: string }) => void, rect: number[], type: 'MAIN', z: 'FRONT' | 'BEHIND'): void; hide(ok: () => void, fail: (e: { message?: string }) => void): void };
     tvinputdevice: {
       registerKey(name: string): void;
       getSupportedKeys(): { name: string; code: number }[];
@@ -107,6 +110,10 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     return;
   }
+  if (e.keyCode === 405 && openPip()) { // Yellow: the front door over the TV's picture
+    e.preventDefault();
+    return;
+  }
   if (remote.down(e.keyCode)) e.preventDefault();
 });
 document.addEventListener('keyup', (e) => {
@@ -126,7 +133,7 @@ document.addEventListener('visibilitychange', () => {
   forget();
   add(document.hidden ? 'HIDDEN' : 'VISIBLE');
   photoView.pause(document.hidden); // no slideshow timers while another app has the screen
-  if (document.hidden && overlay === 'live') { overlay = null; syncOverlays(); } // another app on top: stop the stream
+  if (document.hidden && (overlay === 'live' || overlay === 'pip')) { overlay = null; syncOverlays(); } // another app on top: stop the stream or the tile
   idle.setHidden(document.hidden);
   reportVisible();
   if (!document.hidden) {
@@ -206,7 +213,7 @@ let syncKids = screen !== 'household'; // which view of the layout the sync fetc
 let bgColor = ''; // the household layout's background
 let bgPhoto: { path: string } | { album: string } | null = null; // or a photo / album slideshow from Immich
 let bgDay = false; // or the day cycle: four pictures from the package, by the clock
-let overlay: 'settings' | 'pin' | 'full' | 'photos' | 'menu' | 'live' | null = null;
+let overlay: 'settings' | 'pin' | 'full' | 'photos' | 'menu' | 'live' | 'pip' | null = null;
 let menuWidget = ''; // the widget the context menu is for
 let liftBase = 0; // the revision a lifted widget was lifted on
 let kidsTileOk = false; // the Kids Mode request has been answered
@@ -269,12 +276,36 @@ const live = createLive({
 liveVideo.addEventListener('error', () => { if (live.isOpen()) liveMsg('The picture cannot be played.'); });
 liveVideo.addEventListener('playing', () => { if (live.isOpen()) liveMsg(''); });
 
+// Front door over the picture (OS-R-PR7B3, pip.ts): Yellow opens it on the household screen, Back closes it.
+let pipState = emptyState();
+const tvWindow = (on: boolean) => {
+  if (typeof tizen === 'undefined') return;
+  const fail = (e: { message?: string }) => add('tvwindow ' + (on ? 'show' : 'hide') + ' failed: ' + (e && e.message));
+  try { if (on) tizen.tvwindow.show(() => add('tvwindow shown'), fail, [0, 0, 1920, 1080], 'MAIN', 'BEHIND'); else tizen.tvwindow.hide(() => add('tvwindow hidden'), fail); } catch (e) { fail(e as { message?: string }); }
+};
+const pipImg = $('pip-img') as HTMLImageElement;
+const pip = createPip({
+  image: () => cameraImage(pipState),
+  show: () => { document.documentElement.classList.add('pip'); tvWindow(true); },
+  hide: () => { document.documentElement.classList.remove('pip'); pipImg.removeAttribute('src'); tvWindow(false); },
+  draw: (src) => { $('pip-msg').textContent = src ? '' : 'No front door camera on the Dashboard'; if (src) pipImg.src = server + src; },
+});
+function openPip(): boolean {
+  if (!token || screen !== 'household' || (overlay !== null && overlay !== 'pip')) return false;
+  if (overlay === 'pip') return true;
+  add('pip open');
+  overlay = 'pip';
+  syncOverlays();
+  pip.open();
+  return true;
+}
+
 // Photo screensaver (Session 40): after the household's idle minutes the ambient view of the photo widget's album opens over
 // whatever is showing; the first key closes it and is not acted on, so Sofa Home is back where it was.
 const idle = createIdle();
 idle.setKids(screen !== 'household');
 let saverAlbum = STREAM; // the layout's screensaverAlbum
-let saverFrom: 'settings' | 'pin' | 'full' | 'photos' | 'menu' | 'live' | null = null; // the overlay the screensaver covered
+let saverFrom: 'settings' | 'pin' | 'full' | 'photos' | 'menu' | 'live' | 'pip' | null = null; // the overlay the screensaver covered
 function wakeScreensaver(): void {
   overlay = saverFrom;
   saverFrom = null;
@@ -282,7 +313,7 @@ function wakeScreensaver(): void {
 }
 function screensaverTick(): void {
   if (!idle.tick()) return;
-  if (!token || screen !== 'household' || overlay === 'photos' || overlay === 'live' || overlay === 'pin') return void idle.key(); // nothing to show, or a slideshow is already open: count again
+  if (!token || screen !== 'household' || overlay === 'photos' || overlay === 'live' || overlay === 'pip' || overlay === 'pin') return void idle.key(); // nothing to show, or a slideshow is already open: count again
   add('screensaver start');
   saverFrom = overlay;
   openPhotos(saverAlbum, 'household', 'ambient'); // the album Companion chose, else the photostream; the name comes with the pictures
@@ -436,6 +467,7 @@ function runSync(): void {
     storage: localStorage,
     onChange: (s) => {
       setWidgetsState(s);
+      pipState = s;
       redrawCards();
       if (overlay === 'full') drawCard($('full-card'), fullWidget.id, fullWidget.title, 'full');
     },
@@ -570,6 +602,8 @@ function syncOverlays(): void {
   $('menu').hidden = overlay !== 'menu';
   liveEl.hidden = overlay !== 'live';
   if (overlay !== 'live') live.close(); // tells the Server; does nothing when the view is not open
+  $('pip').hidden = overlay !== 'pip';
+  if (overlay !== 'pip') pip.close();
   if (overlay !== 'photos') photoView.close(); // the view hides itself; the background gets its pictures' place back
 }
 
@@ -754,6 +788,13 @@ function phoneMenu(): void {
 }
 
 function onRemote(e: RemoteEvent): void {
+  if (overlay === 'pip') {
+    if (pip.key(e)) {
+      overlay = null;
+      syncOverlays();
+    }
+    return;
+  }
   if (overlay === 'live') {
     if (live.key(e)) {
       overlay = null;

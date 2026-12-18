@@ -166,6 +166,15 @@
   #stage .tile.lifted { background: var(--sel-lift); box-shadow: 0 0 0 var(--sofa-size-focus-ring) var(--sofa-color-focus-ring), 0 0 0 calc(var(--sofa-size-focus-ring) + var(--sofa-size-focus-outline)) var(--edge), 0 10px 18px rgba(0, 0, 0, .4); }
   #lift-hint { position: absolute; left: 50%; bottom: 30px; padding: 20px 40px; border-radius: 20px; transform: translateX(-50%); white-space: nowrap;
     background: var(--sofa-color-sage-deep); color: var(--sofa-color-ivory); font-size: 34px; font-weight: bold; z-index: 5; text-shadow: none; }
+  /* Front door over the picture (pip.ts): the page goes transparent so the TV's source shows through; only the tile is drawn. */
+  html.pip, html.pip body { background: transparent !important; } /* !important: the day cycle sets body.style.background */
+  html.pip body > * { visibility: hidden; }
+  html.pip #pip { visibility: visible; }
+  #pip { position: absolute; right: 48px; top: 48px; width: 640px; z-index: 50; border-radius: 16px; overflow: hidden; background: #000; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5); }
+  #pip-img { display: block; width: 640px; min-height: 120px; }
+  #pip-msg { color: #fff; padding: 16px 20px; font-size: 24px; }
+  #pip-msg:empty { display: none; }
+  #pip-hint { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 16px; color: #fff; font-size: 22px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.6)); }
 </style>
 <link rel="stylesheet" href="cards.css">
 <link rel="stylesheet" href="photos.css">
@@ -225,6 +234,7 @@
     <div id="pl-clock"><div id="pl-time"></div><div id="pl-date"></div></div>
     <div id="pl-cap" hidden></div>
   </div>
+  <div id="pip" hidden><img id="pip-img" alt=""><div id="pip-msg"></div><div id="pip-hint">Front door &middot; Back closes</div></div>
   <div id="live" hidden>
     <video id="live-v" autoplay></video>
     <div id="live-msg"></div>

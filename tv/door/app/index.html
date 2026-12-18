@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<!-- Sofa Door: the front door camera as a floating tile over whatever app is in front.
+     Opened by /opt/tvr/tile.sh (root). The window is transparent (config.xml transparent.support), so the
+     window manager keeps the picture below visible (no HDMI blink) and keys go to the app below. Launch data (launch_app sofadoor01.SofaDoor key value ...),
+     each value URL-encoded (launch_app cuts values at spaces, and the root console is ASCII only):
+       url      the snapshot URL (the Server's /api/camera/<secret>.jpg), reloaded every 5 s
+       caption  optional text under the picture (default "Front door")
+       secs     optional seconds until the tile closes itself (default 30) -->
+<style>
+  html,body{margin:0;width:1920px;height:1080px;background:transparent;overflow:hidden}
+  #tile{position:absolute;left:1232px;top:48px;width:640px;height:360px;border-radius:16px;overflow:hidden;background:#000}
+  #img{width:100%;height:100%;object-fit:cover;display:block}
+  #msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:24px sans-serif}
+  #cap{position:absolute;left:0;right:0;bottom:0;padding:12px 20px;color:#fff;font:22px sans-serif;
+       text-shadow:0 1px 3px rgba(0,0,0,.6);background:linear-gradient(transparent,rgba(0,0,0,.65))}
+</style></head>
+<body><div id="tile"><img id="img" alt=""><div id="msg" hidden></div><div id="cap">Front door</div></div>
+<script>
+var REFRESH_MS = 5000;
+function data() {
+  var out = {};
+  try {
+    (tizen.application.getCurrentApplication().getRequestedAppControl().appControl.data || [])
+      .forEach(function (d) { if (d.value && d.value[0]) try { out[d.key] = decodeURIComponent(d.value[0]); } catch (e) { out[d.key] = d.value[0]; } });
+  } catch (e) {}
+  return out;
+}
+var d = data(), img = document.getElementById('img'), msg = document.getElementById('msg');
+if (d.caption) document.getElementById('cap').textContent = d.caption;
+function say(t) { msg.textContent = t; msg.hidden = !t; }
+function load() {
+  if (!d.url) return say('No camera address');
+  img.src = d.url + (d.url.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now(); // bust the cache
+}
+img.onload = function () { say(''); };
+img.onerror = function () { say('No picture'); };
+load();
+setInterval(load, REFRESH_MS);
+function quit() { try { tizen.application.getCurrentApplication().exit(); } catch (e) {} }
+setTimeout(quit, (Number(d.secs) > 0 ? Number(d.secs) : 30) * 1000);
+document.addEventListener('keydown', function (e) { if (e.keyCode === 10009) quit(); }); // Back, if keys ever reach us
+</script></body></html>
